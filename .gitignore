@@ -1,7 +1,5 @@
 /out/
-/dwin
 /dwin.exe
-/dwin-demo
 /dwin-demo.exe
 *.test
 *.img
