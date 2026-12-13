@@ -1,0 +1,43 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: true
+      - name: Cross-compile
+        run: |
+          mkdir -p dist
+          for pair in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            os=${pair%/*}; arch=${pair#*/}; ext=""
+            [ "$os" = windows ] && ext=".exe"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
+              -o "dist/dwin-go-$os-$arch$ext" ./cmd/dwin
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
+              -o "dist/dwin-demo-go-$os-$arch$ext" ./cmd/dwin-demo
+          done
+      - name: Build demo firmware and flash image
+        run: |
+          go run ./cmd/dwin build demo/project.yaml out
+          go run ./cmd/dwin disk out/DWIN_SET firmware.img --size 64 --with-cfg
+          cp firmware.img dist/
+          (cd out && zip -r ../dist/DWIN_SET.zip DWIN_SET)
+          zip -r dist/dwin-go-demo.zip demo out/ui.json out/lang.json
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          overwrite_files: true

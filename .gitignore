@@ -1,0 +1,15 @@
+/out/
+/dwin
+/dwin.exe
+/dwin-demo
+/dwin-demo.exe
+*.test
+*.img
+.DS_Store
+
+# release artifacts
+dist/
+
+out_rel/
+out_splash/
+_splash_out/
